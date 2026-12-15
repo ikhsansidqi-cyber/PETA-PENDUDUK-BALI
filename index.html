@@ -10,3 +10,63 @@ function cariData(feature) {
 
   return penduduk[nama] ? nama : null;
 }
+
+async function mulai() {
+  try {
+    const url =
+      "https://raw.githubusercontent.com/mashadinoor/Indonesia-Geojson-2026/main/Geojson/indonesia_kabupaten.geojson";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Data wilayah gagal diunduh");
+    }
+
+    const hasil = await response.json();
+
+    const fiturBali = hasil.features.filter(
+      f => f.properties &&
+           f.properties.WADMPR === "Bali"
+    );
+
+    console.log("Jumlah wilayah Bali:", fiturBali.length);
+
+    if (fiturBali.length !== 9) {
+      throw new Error(
+        "Jumlah wilayah Bali tidak sesuai: " +
+        fiturBali.length
+      );
+    }
+
+    const geojson = {
+      type: "FeatureCollection",
+      features: fiturBali
+    };
+
+    batasWilayah = L.geoJSON(geojson, {
+      style: feature => {
+        const nama = cariData(feature);
+
+        return {
+          color: "#ffffff",
+          weight: 2,
+          fillColor: nama ? "#238bca" : "#dddddd",
+          fillOpacity: 0.65
+        };
+      },
+
+      onEachFeature: tampilkanInfo
+    }).addTo(map);
+
+    map.fitBounds(batasWilayah.getBounds());
+
+    gambarPeta();
+
+  } catch (error) {
+    console.error(error);
+
+    document.getElementById("info").innerHTML =
+      "<b>Gagal memuat peta:</b><br>" +
+      error.message;
+  }
+}
